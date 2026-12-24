@@ -5,9 +5,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 import ExpenseForm from "./ExpenseForm";
-import RecentTransactions, {
-  type Transaction,
-} from "../dashboard/_components/RecentTransactions";
+import ExpenseManager, { type ExpenseItem } from "./ExpenseManager";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("sr-RS", {
@@ -26,16 +24,29 @@ export default async function TransactionsPage() {
     where: { userId: session.userId },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
   });
-  const transactions: Transaction[] = expenses.map((expense) => ({
+  const categories = await prisma.category.findMany({
+    where: { userId: session.userId },
+    orderBy: { name: "asc" },
+  });
+  if (categories.length === 0) {
+    await prisma.category.createMany({
+      data: [
+        "Food", "Transport", "Housing", "Utilities", "Health",
+        "Shopping", "Entertainment", "Other",
+      ].map((name) => ({ userId: session.userId, name })),
+      skipDuplicates: true,
+    });
+  }
+  const availableCategories =
+    categories.length > 0
+      ? categories.map((category) => category.name)
+      : ["Food", "Transport", "Housing", "Utilities", "Health", "Shopping", "Entertainment", "Other"];
+  const transactions: ExpenseItem[] = expenses.map((expense) => ({
     id: expense.id,
     title: expense.title,
     category: expense.category,
     amount: Number(expense.amount),
-    date: expense.date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }),
+    date: expense.date.toISOString().slice(0, 10),
   }));
   const totalExpenses = transactions.reduce(
     (total, expense) => total + expense.amount,
@@ -65,9 +76,15 @@ export default async function TransactionsPage() {
         </header>
 
         <div className="space-y-6">
-          <ExpenseForm today={new Date().toISOString().slice(0, 10)} />
+          <ExpenseForm
+            today={new Date().toISOString().slice(0, 10)}
+            categories={availableCategories}
+          />
           {transactions.length > 0 ? (
-            <RecentTransactions transactions={transactions} />
+            <ExpenseManager
+              expenses={transactions}
+              categories={availableCategories}
+            />
           ) : (
             <section className="rounded-lg border border-dashed border-gray-300 bg-white px-6 py-10 text-center">
               <h2 className="font-semibold text-gray-900">No expenses yet</h2>

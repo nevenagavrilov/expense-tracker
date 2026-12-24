@@ -40,12 +40,12 @@ export default function LoginForm() {
             >
               Password
             </label>
-            <a
-              href="#forgot-password"
+            <Link
+              href="/forgot-password"
               className="text-sm font-medium text-blue-600 hover:text-blue-700"
             >
               Forgot password?
-            </a>
+            </Link>
           </div>
           <input
             id="password"

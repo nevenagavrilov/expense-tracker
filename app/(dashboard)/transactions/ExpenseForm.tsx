@@ -6,18 +6,10 @@ import { addExpenseAction, type ExpenseFormState } from "./actions";
 
 const initialState: ExpenseFormState = {};
 
-const categories = [
-  "Food",
-  "Transport",
-  "Housing",
-  "Utilities",
-  "Health",
-  "Shopping",
-  "Entertainment",
-  "Other",
-];
-
-export default function ExpenseForm({ today }: Readonly<{ today: string }>) {
+export default function ExpenseForm({
+  today,
+  categories,
+}: Readonly<{ today: string; categories: string[] }>) {
   const [state, formAction, pending] = useActionState(
     addExpenseAction,
     initialState,
@@ -57,7 +49,7 @@ export default function ExpenseForm({ today }: Readonly<{ today: string }>) {
             id="category"
             name="category"
             required
-            defaultValue="Food"
+            defaultValue={categories[0] ?? ""}
             className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             {categories.map((category) => (

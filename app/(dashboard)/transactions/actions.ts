@@ -61,3 +61,52 @@ export async function addExpenseAction(
   revalidatePath("/dashboard");
   redirect("/transactions");
 }
+
+export async function updateExpenseAction(
+  expenseId: string,
+  formData: FormData,
+): Promise<ExpenseFormState> {
+  const parsed = expenseSchema.safeParse({
+    title: formData.get("title"),
+    category: formData.get("category"),
+    amount: formData.get("amount"),
+    date: formData.get("date"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid expense" };
+  }
+
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  const result = await prisma.expense.updateMany({
+    where: { id: expenseId, userId: session.userId },
+    data: {
+      title: parsed.data.title,
+      category: parsed.data.category,
+      amount: parsed.data.amount.toFixed(2),
+      date: new Date(`${parsed.data.date}T12:00:00.000Z`),
+    },
+  });
+  if (result.count === 0) {
+    return { error: "Expense not found" };
+  }
+
+  revalidatePath("/transactions");
+  revalidatePath("/dashboard");
+  revalidatePath("/budgets");
+  return {};
+}
+
+export async function deleteExpenseAction(expenseId: string) {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
+  await prisma.expense.deleteMany({
+    where: { id: expenseId, userId: session.userId },
+  });
+
+  revalidatePath("/transactions");
+  revalidatePath("/dashboard");
+  revalidatePath("/budgets");
+}
